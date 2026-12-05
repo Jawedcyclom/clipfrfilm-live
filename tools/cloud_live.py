@@ -73,14 +73,31 @@ known = json.loads(L.FULL.read_text(encoding='utf-8'))['items'] if L.FULL.exists
 
 # tout le compte : page embed (nouvelles vidéos) + relecture de chaque vidéo connue
 # + les 150 dernières via yt-dlp (repère aussi les gros lots postés d'un coup ; si TikTok bloque, on s'en passe)
-extra = []
-try:
-    r = subprocess.run([sys.executable, '-m', 'yt_dlp', '--flat-playlist', '--playlist-end', '150', '--print', 'id',
-                        f'https://www.tiktok.com/@{W.ACCOUNT}'], capture_output=True, text=True, timeout=120)
-    extra = [x.strip() for x in r.stdout.split() if x.strip().isdigit()]
-except Exception as e: print('yt-dlp :', e)
-print('yt-dlp :', len(extra), 'vidéos listées,', len([x for x in extra if x not in known]), 'nouvelles')
-items, f, nb = W.releve(list(dict.fromkeys(extra + sorted(known, key=lambda k: -known[k]['t']))))
+# 05/12 : la relecture vidéo par vidéo de TOUT le compte (> 1 000 vidéos) dépassait 9 min -> relevé annulé 12 fois sur 15.
+# Maintenant : UN appel yt-dlp donne vues/likes/commentaires/partages des 400 dernières vidéos (~30 s), puis on relit
+# seulement les 120 plus récentes des autres (les anciennes ne bougent presque plus ; ingest garde les vidéos non relues).
+def yt_items(n=400):
+    try:
+        r = subprocess.run([sys.executable, '-m', 'yt_dlp', '--flat-playlist', '--playlist-end', str(n), '-j',
+                            f'https://www.tiktok.com/@{W.ACCOUNT}'], capture_output=True, text=True, timeout=150)
+    except Exception as e:
+        print('yt-dlp :', e); return []
+    out = []
+    for l in r.stdout.splitlines():
+        try: d = json.loads(l)
+        except Exception: continue
+        if not str(d.get('id', '')).isdigit() or not d.get('timestamp'): continue
+        out.append({'item_id': d['id'], 'play_count': int(d.get('view_count') or 0), 'like_count': int(d.get('like_count') or 0),
+                    'comment_count': int(d.get('comment_count') or 0), 'share_count': int(d.get('repost_count') or 0),
+                    'create_time': int(d.get('timestamp') or 0), 'desc': (d.get('description') or d.get('title') or ''),
+                    'duration': int(d.get('duration') or 0) * 1000})
+    return out
+yt = yt_items()
+vus = {i['item_id'] for i in yt}
+print('yt-dlp :', len(yt), "vidéos lues en un appel,", len([k for k in vus if k not in known]), 'nouvelles')
+reste = [k for k in sorted(known, key=lambda k: -known[k]['t']) if k not in vus][:120 if yt else 400]
+items, f, nb = W.grab_http(reste)
+items = yt + items
 print(len(items), 'vidéos relues,', f, 'abonnés,', nb, 'vidéos sur le compte,', len(known), 'connues')
 if not items: sys.exit('aucune vidéo lue')
 L.ingest({'items': items, 'followers': f, 'hearts': W.HEARTS, 'source': 'public'})
