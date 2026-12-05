@@ -25,7 +25,10 @@ jobs:
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-      - run: python tools/cloud_live.py
+      - name: compte principal (clipfrfilm)
+        run: python tools/cloud_live.py
+        continue-on-error: true   # 05/12 : bloque parfois > 9 min -> tout le relevé était annulé (12 sur 15)
+        timeout-minutes: 5
         env:
           TZ: Europe/Paris
           PYTHONUNBUFFERED: '1'
