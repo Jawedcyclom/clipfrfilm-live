@@ -36,7 +36,11 @@ def main():
     paquet = {'v': 1, 'live': live,
               'classement': lire('cyclom_classement.json', D + 'cyclom_classement.json'),
               'campagnes': lire('cyclom_campagnes.json', D + 'cyclom_campagnes.json'),
-              'covers': images}
+              'covers': images,
+              # autres comptes de Jawed (tools/cloud_comptes.py) + état des robots du PC (Clip tiktok/_poster/etat_robots.py) : bouton Récap
+              'autres': {c: lire(c.replace('.', '_') + '_live.json') for c in ('actuclip.film', 'clip2dz', 'clipactufrdrole')},
+              'robots': lire('robots.json', D + 'robots.json')}
+    paquet['autres'] = {c: v for c, v in paquet['autres'].items() if v and v.get('items')}
     brut = gzip.compress(json.dumps(paquet, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), 6)
     cle = hashlib.pbkdf2_hmac('sha256', MDP.encode('utf-8'), SEL, TOURS, 32)
     iv = os.urandom(12)

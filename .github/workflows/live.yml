@@ -31,6 +31,13 @@ jobs:
           PYTHONUNBUFFERED: '1'
           CYCLOM_SERVEUR: ${{ secrets.CYCLOM_SERVEUR }}
           CYCLOM_CLE: ${{ secrets.CYCLOM_CLE }}
+      - name: autres comptes (actuclip.film, clip2dz, clipactufrdrole)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python tools/cloud_comptes.py
+        env:
+          TZ: Europe/Paris
+          PYTHONUNBUFFERED: '1'
       - name: classement Cyclom (cyclom.fr vers Drive et serveur, nettoyé)
         continue-on-error: true
         run: python tools/cyclom_classement.py

@@ -1620,6 +1620,31 @@ html.neon :is(button,a,[data-fm],[data-vid],[data-day]):active{transition-durati
 /* F08 : la courbe prise au clavier se voit */
 svg[data-gx]:focus{outline:none}
 svg[data-gx]:focus-visible{outline:2px solid rgba(82,240,222,.85)!important;outline-offset:4px;border-radius:10px}
+
+/* Récap (05/12) : bouton en haut + feuille récap de tous les comptes, robots et campagnes */
+:root .acct.recap-b.recap-b{display:inline-flex;align-items:center;gap:7px;padding:6px 14px 6px 11px;border-radius:999px;cursor:pointer;flex:none;
+  background:linear-gradient(135deg,rgba(82,240,222,.20),rgba(169,107,255,.20));border:1px solid rgba(82,240,222,.5);color:var(--fg);font:700 13px/1 inherit;letter-spacing:.01em}
+.acct.recap-b svg{width:17px;height:17px;color:#52f0de}
+.recap-b:active{transform:scale(.96)}
+.rc-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.rc-t{padding:11px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--edge)}
+.rc-t b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.rc-t span{font-size:11.5px;color:var(--fg2)}
+.rc-h{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 7px;font-weight:700}
+.rc-c{display:block;width:100%;text-align:left;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);margin-bottom:8px;color:var(--fg);font:inherit;cursor:pointer}
+.rc-c[disabled]{cursor:default;opacity:.75}
+.rc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.rc-pill{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.rc-pill.ok{background:rgba(60,220,140,.16);color:#5be39b}
+.rc-pill.pause{background:rgba(255,180,60,.16);color:#ffc266}
+.rc-pill.off{background:rgba(150,150,170,.16);color:var(--fg2)}
+.rc-pill.ko{background:rgba(255,90,110,.16);color:#ff7a8a}
+.rc-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.rc-g div{font-size:11.5px;color:var(--fg2)}
+.rc-g b{display:block;font-size:16px;color:var(--fg);font-variant-numeric:tabular-nums}
+.rc-bar{height:5px;border-radius:9px;background:var(--edge);margin-top:10px;overflow:hidden}
+.rc-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#52f0de,#a96bff)}
+.rc-s{font-size:12px;color:var(--fg2);margin-top:6px;line-height:1.4}
 </style>
 
 <header class="top">
@@ -1627,6 +1652,7 @@ svg[data-gx]:focus-visible{outline:2px solid rgba(82,240,222,.85)!important;outl
     <div class="brand">
       <div class="logo">clipfrfilm<b>.</b>Live</div>
       <div class="brand-r"><div class="fresh"><span id="fresh">…</span></div>
+        
         <button class="fab" id="fab" type="button" aria-label="Ouvrir l'assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="fab-l">Assistant</span></button>
         <button class="gear" id="gear" type="button" aria-label="Mes comptes et réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
     </div>
@@ -1989,7 +2015,7 @@ function renderHead() {
   fraicheur();
   const sl = $('.side-logo'); if (sl && !sl.innerHTML) sl.innerHTML = $('.logo').outerHTML;
   const L = RAW.comptes;
-  let h = ''; const A0 = (() => { try { return compteCourant(); } catch (e) { return null; } })();
+  let h = `<button class="acct recap-b" id="recapB" type="button" aria-label="Récap de tous les comptes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Récap</button>`; const A0 = (() => { try { return compteCourant(); } catch (e) { return null; } })(); // Récap en 1er (05/12)
   if (L.length > 1) h += `<button class="acct" type="button" data-acc="tous" aria-pressed="${ACC === 'tous'}"><span class="av all">∑</span>Vue générale · ${L.length} comptes</button>`;
   for (const a of L) h += `<button class="acct" type="button" data-acc="${esc(a.id)}" aria-pressed="${ACC === a.id || L.length === 1}"><span class="av">${esc((a.user || '?')[0].toUpperCase())}</span>@${esc(a.user)}</button>`;
   if (A0?.videos?.length) { const S = NV.infosSerie(A0, calc(A0)); if (S.n) h += `<button class="acct nv-chip ${S.auj ? 'ok' : S.n ? 'danger' : ''}" type="button" data-serie aria-label="Ta série : ${S.n} jours">${NV.FLAMME}${S.n}</button>`; }
@@ -1999,7 +2025,7 @@ function renderHead() {
   if (!DRIVE && !WEB) h += `<button class="acct add" type="button" id="addAcc">+ Ajouter un compte</button>`;
   $('#accts').innerHTML = h;
   // finitions 26/11 : un seul compte et rien d'autre à montrer = la ligne ne sert à rien (40 px gagnés sur chaque écran)
-  const seul = L.length === 1 && !$('#accts .nv-chip, #accts .nv-place, #accts .add'); $('#accts').hidden = seul;
+  const seul = false; // le bouton Récap est toujours dans cette ligne (05/12) $('#accts').hidden = seul;
   const hd = $('header.top'); if (hd) document.documentElement.style.setProperty('--toph', hd.offsetHeight + 'px');
 }
 
@@ -2864,6 +2890,48 @@ function ajouterCompte() {
     ${SITE ? `<a class="link" href="/auth/tiktok?ajout=1">Se connecter avec TikTok</a>` : `<div class="demo">Dans l'aperçu, ce bouton ne fait rien. Sur le site, il ouvre la connexion TikTok.</div>`}`);
 }
 
+
+// ---------- Récap (05/12, demande Jawed) : tous les comptes séparés, robots du PC, campagnes — en un clic en haut ----------
+let ROBOTS = null;
+function recap() {
+  if (!RAW) return;
+  const R = ROBOTS || {}, RC = Object.fromEntries((R.comptes || []).map(x => [x.compte, x]));
+  const N = n => n == null ? '–' : Number(n).toLocaleString('fr-FR');
+  const H = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  const noms = [...new Set([...(R.comptes || []).map(x => x.compte), ...RAW.comptes.map(a => a.id)])];
+  let vj = 0, pj = 0, ab = 0;
+  const cartes = noms.map(c => {
+    const a = RAW.comptes.find(x => x.id === c), r = RC[c] || {};
+    const vjour = a?.jour?.gained ?? null, vtot = a ? a.videos.reduce((s, v) => s + (v.v || 0), 0) : null;
+    vj += vjour || 0; pj += r.posts_jour || 0; ab += a?.abonnes || 0;
+    const e = r.etat;
+    const pill = e === 'poste' ? ['ok', 'Poste' + (r.prochain && r.prochain > Date.now() + 60e3 ? ' · prochain ' + H(r.prochain) : '')]
+      : e === 'pause' ? ['pause', 'Pause TikTok · reprend ' + (r.reprise ? H(r.reprise) : '?')]
+      : e === 'pas_connecte' ? ['off', 'Pas connecté'] : e === 'arrete' ? ['ko', 'Robot arrêté'] : ['off', 'Sans robot'];
+    const pc = r.cap24 ? Math.min(100, Math.round(100 * (r.posts_24h || 0) / r.cap24)) : 0;
+    return `<button class="rc-c" type="button" data-recap-acc="${esc(c)}"${a ? '' : ' disabled'}>
+      <div class="rc-top"><span>@${esc(c)}</span><span class="rc-pill ${pill[0]}">${esc(pill[1])}</span></div>
+      ${a ? `<div class="rc-g"><div><b>${N(vjour)}</b>vues aujourd’hui</div><div><b>${N(vtot)}</b>vues #cyclom</div><div><b>${N(a.abonnes)}</b>abonnés</div></div>`
+          : `<div class="rc-s">Pas encore de stats pour ce compte.</div>`}
+      ${r.compte ? `<div class="rc-bar"><i style="width:${pc}%"></i></div><div class="rc-s">${N(r.posts_jour)} posts aujourd’hui · ${N(r.posts_24h)} sur 24 h (limite apprise ${N(r.cap24)}) · ${N(r.en_file)} clips en file${r.dernier ? ' · dernier ' + ago(r.dernier) : ''}</div>` : ''}
+    </button>`; }).join('');
+  const camp = (R.campagnes || []).map(k => `<div class="rc-c" style="cursor:default"><div class="rc-top"><span>${esc(k.nom)}</span>
+      <span class="rc-pill ${k.place === 1 ? 'ok' : k.place <= 3 ? 'pause' : 'off'}">${k.place === 1 ? '🥇 ' : ''}${k.place}e</span></div>
+      <div class="rc-s">${N(k.vues)} vues · fin dans ${k.heures > 48 ? Math.round(k.heures / 24) + ' j' : k.heures + ' h'} · ${k.part} % des posts du robot</div></div>`).join('');
+  ouvrir(`<div class="grab"></div><div class="sheet-h"><h2>Récap</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div>
+    <div class="rc-s" style="margin-top:2px">Stats ${ago(RAW.maj)}${R.maj ? ' · robots ' + ago(R.maj) : ' · état des robots pas encore reçu'}${R.stop ? ' · ⏸ robots mis en pause' : ''}</div>
+    <div class="rc-tiles"><div class="rc-t"><b>${N(vj)}</b><span>vues aujourd’hui</span></div><div class="rc-t"><b>${R.comptes ? N(pj) : '–'}</b><span>posts aujourd’hui</span></div><div class="rc-t"><b>${N(ab)}</b><span>abonnés</span></div></div>
+    ${camp ? `<div class="rc-h">Campagnes</div>${camp}` : ''}
+    <div class="rc-h">Comptes · touche pour ouvrir</div>${cartes}`, null, 'recap');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#recapB')) { e.stopPropagation(); return recap(); }
+  const c = e.target.closest('[data-recap-acc]'); if (!c || c.disabled) return;
+  e.stopPropagation();
+  if (c.dataset.recapAcc !== ACC) Object.assign(st, { q: '', flt: '', jour: null, hourSel: null, slotSel: null, shown: 60 });
+  ACC = c.dataset.recapAcc; save(); fermer(); render();
+}, true);
+
 // ---------- Assistant ----------
 const CHATS = new Map(), chatDe = () => { if (!CHATS.has(ACC)) CHATS.set(ACC, []); return CHATS.get(ACC); };
 let quota = null, ENCOURS = false;
@@ -3256,7 +3324,7 @@ function seulCyclom(R) {
 }
 
 // ---------- Mode Drive (dashboard perso) ----------
-function convertir(d) {
+function convertir(d, nom = 'clipfrfilm') {
   const gj = Object.fromEntries(d.top_today?.list || []), gh = Object.fromEntries(d.rising?.list || []);
   const videos = Object.entries(d.items || {}).map(([id, it]) => ({ id, t: it.t || Number(BigInt(id) >> 32n), d: it.d || '', du: it.du || 0, v: it.v || 0, l: it.l || 0, c: it.c || 0, s: it.s || 0, r: it.r || 0,
     gj: gj[id] || 0, gh: gh[id] || 0, vh: d.vh?.[id], ms: d.ms?.[id], vd: d.vd?.[id], sv: it.sv, mu: it.mu })).sort((a, b) => b.t - a.t);
@@ -3271,7 +3339,7 @@ function convertir(d) {
   const H = {}; for (const [kk, x] of Object.entries(d.hourly || {})) H[kk] = x.g || 0;
   return seulCyclom({ maj: d.updated, moi: { nom: 'Jawed', admin: true }, assistant: { restant: 30, max: 30 },
     campagnes: [{ tag: 'cyclomxdjadelshow', nom: 'Djadel Show' }, { tag: 'cyclomxdeja', nom: 'Ilyes Djadel — Déjà' }, { tag: 'cyclomxmdr', nom: 'MDR' }, { tag: 'cyclomxredouane', nom: 'Redouane Bougheraba' }, { tag: 'cyclomxkraken', nom: 'Kraken' }],
-    comptes: [{ id: 'clipfrfilm', user: 'clipfrfilm', abonnes: d.followers, likes: d.hearts, nb_videos: d.tracked, vues_total: d.total,
+    comptes: [{ id: nom, user: nom, abonnes: d.followers, likes: d.hearts, nb_videos: d.tracked, vues_total: d.total,
       jour: d.today, heure: d.hour, abonnes_jour: d.followers_day, horaire: H, quotidien: Q, videos }] });
 }
 const DRIVE_ERR = { server_not_connected: 'Google Drive n’est pas connecté : ajoute-le dans claude.ai, Paramètres, Connecteurs.', needs_reauth: 'La connexion Google Drive a expiré : reconnecte-la dans claude.ai, Paramètres, Connecteurs.',
@@ -3341,7 +3409,8 @@ async function lireWeb(cle) {
   if (!P || !P.live || typeof P.live !== 'object' || !P.live.items) throw { code: 'reseau' }; // paquet abîmé : on garde ce qui est affiché
   if (n !== lireWeb.n) return; // une lecture plus récente est partie entre-temps
   if (avant && P.live.updated < avant.maj) return;
-  COV = P.covers || {}; CLASSEMENT = P.classement || null; CAMPINFO = P.campagnes || null; RAW = convertir(P.live);
+  COV = P.covers || {}; CLASSEMENT = P.classement || null; CAMPINFO = P.campagnes || null; RAW = convertir(P.live); ROBOTS = P.robots || null;
+  for (const [c, d] of Object.entries(P.autres || {})) { try { const x = convertir(d, c).comptes[0]; if (x) RAW.comptes.push(x); } catch (e) {} } // autres comptes (05/12)
   if (!avant || ($('#sheet').hidden && document.activeElement?.id !== 'q')) rendreDoux(avant); else { A_RENDRE = true; fraicheur(); }
 }
 function ecranMdp(msg) {
