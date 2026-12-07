@@ -43,6 +43,7 @@ def main():
               # Robot Studio (07/12) : tout l'état du robot de posts (Clip tiktok/_poster/tableau_donnees.py), sans argent
               'robot': lire('robot_tableau.json', D + 'robot_tableau.json')}
     paquet['autres'] = {c: v for c, v in paquet['autres'].items() if v and v.get('items')}
+    print('robot (Robot Studio) :', 'maj ' + str(paquet['robot'].get('maj')) if paquet.get('robot') else 'absent')
     brut = gzip.compress(json.dumps(paquet, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), 6)
     cle = hashlib.pbkdf2_hmac('sha256', MDP.encode('utf-8'), SEL, TOURS, 32)
     iv = os.urandom(12)
