@@ -50,11 +50,15 @@ def main():
     out = base64.b64encode(iv + AESGCM(cle).encrypt(iv, brut, None)).decode()
     pub = Path('pub_donnees'); pub.mkdir(exist_ok=True)
     (pub / 'dash.bin').write_text(out)
+    # Robot Studio : petit paquet séparé (quelques Ko au lieu de ~11 Mo), même clé
+    iv2 = os.urandom(12)
+    rob = gzip.compress(json.dumps({'v': 1, 'robot': paquet.get('robot')}, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), 9)
+    (pub / 'robot.bin').write_text(base64.b64encode(iv2 + AESGCM(cle).encrypt(iv2, rob, None)).decode())
     print(f'dashboard web : {len(out) // 1024} Ko chiffrés')
     if '--local' in sys.argv: return
     depot, jeton = os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GH_TOKEN')
     cmd = ['git', '-C', str(pub)]
-    for c in (['init', '-q'], ['checkout', '-q', '-B', 'donnees'], ['add', 'dash.bin'],
+    for c in (['init', '-q'], ['checkout', '-q', '-B', 'donnees'], ['add', 'dash.bin', 'robot.bin'],
               ['-c', 'user.name=robot', '-c', 'user.email=robot@users.noreply.github.com', 'commit', '-qm', 'donnees chiffrées', '--allow-empty']):
         subprocess.run(cmd + c, capture_output=True)
     r = subprocess.run(cmd + ['push', '-qf', f'https://x-access-token:{jeton}@github.com/{depot}.git', 'donnees'], capture_output=True, text=True)
