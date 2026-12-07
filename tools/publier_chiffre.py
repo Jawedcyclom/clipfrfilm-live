@@ -51,9 +51,17 @@ def main():
     pub = Path('pub_donnees'); pub.mkdir(exist_ok=True)
     (pub / 'dash.bin').write_text(out)
     # Robot Studio : petit paquet séparé (quelques Ko au lieu de ~11 Mo), même clé
+    if not paquet.get('robot'):   # PC éteint / Drive vide : on remet l'ancien robot.bin (la branche est refaite à chaque fois)
+        try:
+            import urllib.request
+            ancien = urllib.request.urlopen(f"https://raw.githubusercontent.com/{os.environ.get('GITHUB_REPOSITORY', 'Jawedcyclom/clipfrfilm-live')}/donnees/robot.bin", timeout=20).read()
+            (pub / 'robot.bin').write_bytes(ancien)
+            print('robot.bin : pas de nouvel état, ancien fichier gardé')
+        except Exception:
+            print('robot.bin : pas de nouvel état ni ancien fichier')
     iv2 = os.urandom(12)
     rob = gzip.compress(json.dumps({'v': 1, 'robot': paquet.get('robot')}, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), 9)
-    (pub / 'robot.bin').write_text(base64.b64encode(iv2 + AESGCM(cle).encrypt(iv2, rob, None)).decode())
+    if paquet.get('robot'): (pub / 'robot.bin').write_text(base64.b64encode(iv2 + AESGCM(cle).encrypt(iv2, rob, None)).decode())
     print(f'dashboard web : {len(out) // 1024} Ko chiffrés')
     if '--local' in sys.argv: return
     depot, jeton = os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GH_TOKEN')
