@@ -28,6 +28,7 @@ live = load('live.json', {})
 L, MS = live['items'], live.get('ms', {})
 META, OCR = load('meta.json', {}), load('ocr.json', {})
 NOW = live['updated'] / 1000
+BUDGET, T0 = float(os.environ.get('BUDGET', 1080)), time.time()   # 18 min de lecture au plus : ce qui reste attend la nuit suivante, rien n'est perdu
 
 def ocr_image(path):
     import numpy as np
@@ -43,6 +44,7 @@ def ocr_image(path):
 def fiche(vid):
     """fiche publique + OCR de la couverture (nouvelle vidéo), ou seulement la fiche (vidéo récente : enregistrements à jour)"""
     for essai in range(3):
+        if time.time() - T0 > BUDGET: return vid, None, None
         try:
             it = W._ssr(f'https://www.tiktok.com/@{W.ACCOUNT}/video/{vid}').get('webapp.video-detail', {}).get('itemInfo', {}).get('itemStruct')
             if not it or not it.get('id'): return vid, None, None
@@ -59,12 +61,13 @@ def fiche(vid):
     return vid, None, None
 
 recent = [k for k, x in L.items() if x.get('t') and NOW - x['t'] < 7 * 86400]
-todo = list(dict.fromkeys([k for k in L if k not in OCR or k not in META] + recent))
+todo = sorted(dict.fromkeys([k for k in L if k not in OCR or k not in META] + recent), key=lambda k: -(L[k].get('t') or 0))   # les plus récentes d'abord
 print(len(todo), 'fiches à lire (', len([k for k in L if k not in OCR]), 'nouvelles couvertures )')
 with ThreadPoolExecutor(6) as ex:
     for vid, keep, txt in ex.map(fiche, todo):
         if keep: META[vid] = keep
         if txt is not None: OCR[vid] = txt
+print('lecture :', round(time.time() - T0), 's ; reste', len([k for k in L if k not in OCR]), 'couvertures', flush=True)
 
 # ---------- 2. une ligne par vidéo ----------
 def norm(s):
@@ -102,6 +105,11 @@ for k, x in L.items():
                  'label': ((m.get('labels') or ['?'])[0]), 'v24': (MS.get(k) or {}).get('24'),
                  'citation': '«' in txt or '»' in txt, 'promo': bool(re.search(PROMO, n)),
                  'sujets': [s for s, kw in SUJETS.items() if any(w in n for w in kw)], 'n': n})
+def pareil(a, b):
+    """même résultat que ratio() > 0.8, mais les titres sans rapport sont écartés tout de suite"""
+    if 2 * min(len(a), len(b)) <= 0.8 * (len(a) + len(b)): return False
+    m = SequenceMatcher(None, a, b)
+    return m.quick_ratio() > 0.8 and m.ratio() > 0.8
 per_day = Counter(r['jour'] for r in rows)
 seen = []
 for r in sorted(rows, key=lambda r: r['t']):
@@ -111,7 +119,7 @@ for r in sorted(rows, key=lambda r: r['t']):
     r['rep'] = 0
     if len(key) > 15:
         for kk, rr in seen[-1500:]:
-            if SequenceMatcher(None, key, kk).ratio() > 0.8: r['rep'] = rr['rep'] + 1; break
+            if pareil(key, kk): r['rep'] = rr['rep'] + 1; break
     seen.append((key, r))
 
 # ---------- 3. chiffres par critère ----------
