@@ -27,6 +27,15 @@ def lire(chemin):
         raise RuntimeError(f'cyclom.fr {chemin.split("?")[0]} : {type(e).__name__}') from None
 
 
+def reunir(a):
+    """Cyclom répartit les clippeurs sur 3 listes ; le 1er peut n'être que dans « classement » (officiel, prioritaire)."""
+    par = {}
+    for liste in ('inscrits', 'horsListe', 'classement'):
+        for x in a.get(liste) or []:
+            if isinstance(x, dict) and x.get('pseudo'): par[x['pseudo']] = {**par.get(x['pseudo'], {}), **x}
+    return list(par.values())
+
+
 def nettoyer_brut():
     """Interroge cyclom.fr et renvoie le format brut compact (même format que l'échantillon de test)."""
     z = lire('/api/central')
@@ -37,25 +46,14 @@ def nettoyer_brut():
         # campagnes terminées : TOUTES gardées (historique du clippeur, Jawed 24/11) ; la page n'en montre aucune dans le Direct
         a = lire('/api/central/activite/' + urllib.parse.quote(c['id']))
         cl = c.get('classement') or {}
-        if not c.get('terminee'):   # journal public : des nombres et des noms de champs, jamais un pseudo
-            ins = a.get('inscrits', []); rangs = {i.get('rangVues') for i in ins}
-            print('classement :', c['id'], 'inscrits', len(ins), '| places 1-10 absentes', [r for r in range(1, 11) if r not in rangs], '| sans pseudo', sum(not i.get('pseudo') for i in ins),
-                  '| statuts', {s: sum(str(i.get('statut')) == s for i in ins) for s in {str(i.get('statut')) for i in ins}}, '| champs', sorted(a), sorted(c.get('classement') or {}))
-        if c['id'].startswith('clarisse'):   # formes et noms de champs seulement : aucune valeur dans le journal public
-            def forme(x, n=0):
-                if isinstance(x, list): return f'liste {len(x)} ' + (f'de [{forme(x[0], n + 1)}]' if x and n < 3 else '')
-                if isinstance(x, dict):
-                    if len(x) > 25 or not all(str(k).isalpha() and len(str(k)) < 22 for k in x): return f'table {len(x)} ' + (f'de [{forme(next(iter(x.values())), n + 1)}]' if x and n < 3 else '')
-                    return '{' + ', '.join(f'{k}: {forme(v, n + 1)}' if n < 3 else k for k, v in x.items()) + '}'
-                return type(x).__name__
-            for champ in ('classement', 'horsListe', 'personnes', 'places'): print('forme :', champ, '=', forme(a.get(champ))[:700])
+        tous = reunir(a)
+        if not c.get('terminee'):   # journal public : des nombres seulement
+            print('classement :', c['id'], len(tous), 'clippeurs | places 1-10 absentes', [r for r in range(1, 11) if r not in {x.get('rangVues') for x in tous}])
         out['campagnes'].append({'id': c['id'], 'nom': c.get('nom'), 'tag': c.get('hashtagCyclom'), 'fin': c.get('fin'), 'terminee': bool(c.get('terminee')),
             'prix': {'vues': cl.get('vues') or [], 'posts': cl.get('posts') or [], 'bonus': cl.get('bonus') or 0},
             'inscrits': [[i.get('pseudo'), i.get('rangVues') or 0, i.get('rangPosts') or 0, i.get('vues') or 0, i.get('clips') or 0,
                           i.get('meilleur') or 0, i.get('gain') or 0, '|'.join(comptes.get(i.get('pseudo')) or [i.get('pseudo')])]
-                         for i in a.get('inscrits', []) if i.get('pseudo') and (i.get('statut') == 'actif' or i.get('rangVues') or i.get('rangPosts'))]})
-        hors = [str(i.get('statut')) for i in a.get('inscrits', []) if i.get('statut') != 'actif' and (i.get('rangVues') or i.get('rangPosts'))]
-        if hors: print('classement :', c['id'], len(hors), 'places hors statut actif gardées :', sorted(set(hors)))
+                         for i in tous if i.get('pseudo') and (i.get('statut') == 'actif' or i.get('rangVues') or i.get('rangPosts'))]})
     out['soldes'] = soldes(z.get('clippeurs', []))
     return out
 
