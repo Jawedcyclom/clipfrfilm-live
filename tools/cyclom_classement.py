@@ -41,6 +41,14 @@ def nettoyer_brut():
             ins = a.get('inscrits', []); rangs = {i.get('rangVues') for i in ins}
             print('classement :', c['id'], 'inscrits', len(ins), '| places 1-10 absentes', [r for r in range(1, 11) if r not in rangs], '| sans pseudo', sum(not i.get('pseudo') for i in ins),
                   '| statuts', {s: sum(str(i.get('statut')) == s for i in ins) for s in {str(i.get('statut')) for i in ins}}, '| champs', sorted(a), sorted(c.get('classement') or {}))
+        if c['id'].startswith('clarisse'):   # formes et noms de champs seulement : aucune valeur dans le journal public
+            def forme(x, n=0):
+                if isinstance(x, list): return f'liste {len(x)} ' + (f'de [{forme(x[0], n + 1)}]' if x and n < 3 else '')
+                if isinstance(x, dict):
+                    if len(x) > 25 or not all(str(k).isalpha() and len(str(k)) < 22 for k in x): return f'table {len(x)} ' + (f'de [{forme(next(iter(x.values())), n + 1)}]' if x and n < 3 else '')
+                    return '{' + ', '.join(f'{k}: {forme(v, n + 1)}' if n < 3 else k for k, v in x.items()) + '}'
+                return type(x).__name__
+            for champ in ('classement', 'horsListe', 'personnes', 'places'): print('forme :', champ, '=', forme(a.get(champ))[:700])
         out['campagnes'].append({'id': c['id'], 'nom': c.get('nom'), 'tag': c.get('hashtagCyclom'), 'fin': c.get('fin'), 'terminee': bool(c.get('terminee')),
             'prix': {'vues': cl.get('vues') or [], 'posts': cl.get('posts') or [], 'bonus': cl.get('bonus') or 0},
             'inscrits': [[i.get('pseudo'), i.get('rangVues') or 0, i.get('rangPosts') or 0, i.get('vues') or 0, i.get('clips') or 0,
