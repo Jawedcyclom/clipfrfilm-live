@@ -44,6 +44,17 @@ def titre_ecrit(desc):
     return bool(re.sub(r'#[\w.]+', '', desc or '').strip())
 
 
+DEJA = {}   # lien -> vignette du relevé précédent
+
+
+def reprendre():
+    if '--local' not in sys.argv: subprocess.run(['rclone', 'copyto', DRIVE, OUT + '.avant'], capture_output=True)
+    try:
+        for c in json.load(open(OUT + '.avant', encoding='utf-8'))['campagnes']:
+            DEJA.update({x['lien']: x['img'] for x in c.get('cartons', []) if x.get('img')})
+    except Exception: pass
+
+
 def analyser(id_, c):
     vids = c.get('videos') or []
     if not vids: return None
@@ -69,7 +80,7 @@ def analyser(id_, c):
     top = sorted(vids, key=lambda v: -(v.get('p') or 0))[:12]
     imgs = {}
     for v in top:   # la page claude.ai ne charge pas les images TikTok : vignette intégrée (comme covers.py)
-        imgs[id(v)] = couverture(v)
+        imgs[id(v)] = couverture(v) or DEJA.get(v.get('lectureUrl'))
     fiche = c.get('fiche') or {}
     return {'id': id_, 'nom': fiche.get('nom') or id_, 'tag': (c.get('hashtag') or '').lstrip('#'), 'fin': fiche.get('fin'), 'debut': fiche.get('debut'),
             'vues': sum(v.get('p') or 0 for v in vids), 'clips': len(vids), 'clippeurs': len(par),
@@ -86,6 +97,8 @@ def main():
         ids = [c['id'] for c in json.load(open('state/cyclom_classement.json', encoding='utf-8')).get('campagnes', [])]
     if not ids: print('campagnes Cyclom : aucune campagne en cours connue'); return
     out = {'maj': time.strftime('%Y-%m-%dT%H:%M:%S'), 'campagnes': []}
+    os.makedirs('state', exist_ok=True)
+    reprendre()
     for i in ids:
         try:
             r = analyser(i, lire(i))

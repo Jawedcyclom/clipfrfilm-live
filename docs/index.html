@@ -1645,6 +1645,7 @@ svg[data-gx]:focus-visible{outline:2px solid rgba(82,240,222,.85)!important;outl
 .rc-bar{height:5px;border-radius:9px;background:var(--edge);margin-top:10px;overflow:hidden}
 .rc-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#52f0de,#a96bff)}
 .rc-s{font-size:12px;color:var(--fg2);margin-top:6px;line-height:1.4}
+  .sec .rows.cartons:has(>a.row){display:flex;flex-direction:column;margin:0;padding:0;overflow:visible}
 </style>
 
 <header class="top">
@@ -1898,7 +1899,7 @@ function course(A, C, mode) {
     if (mode !== 'court' && g && !fini) h += `<p class="say jg-guide">Pour y arriver : ${guideTxt(g)}</p>`;
     if (mode !== 'court') {
       const top = x.tri.slice(0, Math.max(10, x.prixL.length)), lignes = top.includes(x.moi) ? top : [...top, x.moi];
-      h += `<div class="podium">${lignes.map(r => { const p = rang(x, r); return `<div class="pl ${r === x.moi ? 'moi' : ''}"><span class="pr">${p}</span><span class="pp">${r === x.moi ? 'Toi' : 'Clippeur ' + p}</span><span class="pv num">${k(val(r))}</span><span class="pg num">${prix(p) && !fini ? eur(prix(p)) : ''}</span></div>`; }).join('')}</div>${lignes.length > 4 ? '<button class="more podium-tout" type="button" data-podium>Voir tout le classement</button>' : ''}`;
+      let avant = 0; h += `<div class="podium">${lignes.map(r => { const p = rang(x, r), trou = Array.from({ length: Math.max(0, Math.min(p, 11) - avant - 1) }, (_, j) => `<div class="pl"><span class="pr">${avant + 1 + j}</span><span class="pp muted">non communiqué par cyclom.fr</span><span class="pv"></span><span class="pg num">${prix(avant + 1 + j) && !fini ? eur(prix(avant + 1 + j)) : ''}</span></div>`).join(''); avant = p; return trou + `<div class="pl ${r === x.moi ? 'moi' : ''}"><span class="pr">${p}</span><span class="pp">${r === x.moi ? 'Toi' : 'Clippeur ' + p}</span><span class="pv num">${k(val(r))}</span><span class="pg num">${prix(p) && !fini ? eur(prix(p)) : ''}</span></div>`; }).join('')}</div>${lignes.length > 4 ? '<button class="more podium-tout" type="button" data-podium>Voir tout le classement</button>' : ''}`;
     }
     return h + `</section>`;
   }).join('');
@@ -2343,7 +2344,7 @@ function blocCartons(c, A) {
   if (!c.cartons?.length) return '';
   const miens = new Set(A.videos.map(v => String(v.id)));
   return `<section class="card sec"><div class="sec-h"><h2>Les clips qui cartonnent</h2><small>${esc(c.nom)} · tous clippeurs</small></div>
-    <div class="rows">${c.cartons.slice(0, 8).map(x => `<a class="row" href="${esc(x.lien)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="">` : '<div class="ph"></div>'}<div class="t"><b class="num">${k(x.vues)}${miens.has(idLien(x.lien)) ? ' <small class="badge">ton clip</small>' : ''}</b><span>${esc(sansTags(x.titre) || 'Titre : hashtags seulement')}</span><span class="muted" style="font-size:12px">${x.publie ? dateVid(new Date(x.publie).getTime() / 1000) : ''}${x.gain24 ? ' · +' + k(x.gain24) + ' en 24 h' : ''}</span></div><span class="chev">↗</span></a>`).join('')}</div>
+    <div class="rows cartons">${c.cartons.slice(0, 5).map(x => `<a class="row" href="${esc(x.lien)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="">` : '<div class="ph"></div>'}<div class="t"><b class="num">${k(x.vues)}${miens.has(idLien(x.lien)) ? ' <small class="badge">ton clip</small>' : ''}</b><span>${esc(sansTags(x.titre) || 'Titre : hashtags seulement')}</span><span class="muted" style="font-size:12px">${x.publie ? dateVid(new Date(x.publie).getTime() / 1000) : ''}${x.gain24 ? ' · +' + k(x.gain24) + ' en 24 h' : ''}</span></div><span class="chev">↗</span></a>`).join('')}</div>
     <p class="muted note">Regarde ce qui marche chez les autres pour trouver tes prochains moments, et évite de reposter exactement le même extrait.</p></section>`;
 }
 

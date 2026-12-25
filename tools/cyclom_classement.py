@@ -41,7 +41,9 @@ def nettoyer_brut():
             'prix': {'vues': cl.get('vues') or [], 'posts': cl.get('posts') or [], 'bonus': cl.get('bonus') or 0},
             'inscrits': [[i.get('pseudo'), i.get('rangVues') or 0, i.get('rangPosts') or 0, i.get('vues') or 0, i.get('clips') or 0,
                           i.get('meilleur') or 0, i.get('gain') or 0, '|'.join(comptes.get(i.get('pseudo')) or [i.get('pseudo')])]
-                         for i in a.get('inscrits', []) if i.get('statut') == 'actif' and i.get('pseudo')]})
+                         for i in a.get('inscrits', []) if i.get('pseudo') and (i.get('statut') == 'actif' or i.get('rangVues') or i.get('rangPosts'))]})
+        hors = [str(i.get('statut')) for i in a.get('inscrits', []) if i.get('statut') != 'actif' and (i.get('rangVues') or i.get('rangPosts'))]
+        if hors: print('classement :', c['id'], len(hors), 'places hors statut actif gardées :', sorted(set(hors)))
     out['soldes'] = soldes(z.get('clippeurs', []))
     return out
 

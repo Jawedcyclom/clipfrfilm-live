@@ -21,6 +21,22 @@ def lire(p, drive=None):
     except Exception: return None
 
 
+MOI = {'clipfrfilm', 'actuclip.film', 'clip2dz', 'clipactufrdrole'}
+
+
+def classement_sans_argent(cl):
+    """Campagnes en cours où je suis inscrit : places, vues, clips. Aucun montant, aucun nom des autres."""
+    out = []
+    for c in (cl or {}).get('campagnes', []):
+        lignes = c.get('lignes') or []
+        moi = next((l for l in lignes if MOI & set(l.get('comptes') or [])), None)
+        if c.get('terminee') or not moi or not moi.get('rv'): continue
+        haut = sorted((l for l in lignes if l.get('rv') and (l['rv'] <= 10 or l is moi)), key=lambda l: l['rv'])
+        out.append({'nom': c.get('nom'), 'fin': c.get('fin'), 'maj': cl.get('maj'), 'places': [
+            {'rang': l['rv'], 'vues': l.get('vues'), 'clips': l.get('clips'), 'vh': l.get('vh'), 'moi': l is moi} for l in haut]})
+    return out
+
+
 def main():
     if not MDP: print('dashboard web : pas de mot de passe (secret DASH_MDP), étape sautée'); return
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -43,6 +59,7 @@ def main():
               # Robot Studio (07/12) : tout l'état du robot de posts (Clip tiktok/_poster/tableau_donnees.py), sans argent
               'robot': lire('robot_tableau.json', D + 'robot_tableau.json')}
     paquet['autres'] = {c: v for c, v in paquet['autres'].items() if v and v.get('items')}
+    if paquet.get('robot'): paquet['robot']['classement'] = classement_sans_argent(paquet.get('classement'))
     print('robot (Robot Studio) :', 'maj ' + str(paquet['robot'].get('maj')) if paquet.get('robot') else 'absent')
     brut = gzip.compress(json.dumps(paquet, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), 6)
     cle = hashlib.pbkdf2_hmac('sha256', MDP.encode('utf-8'), SEL, TOURS, 32)
