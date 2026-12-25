@@ -523,7 +523,10 @@ button,a.link,a.ext,.vc,.row,.in,.camp,.cd,.rc,.hb{transition:transform .15s var
 @media (max-width:959px){.sem{grid-template-columns:1fr 1fr}}
 /* ===== TÉLÉPHONE (Jawed 24/11) : façon Apple. Toute la LARGEUR sert : widgets sur 2 colonnes (écran Résumé de l'iPhone),
    rangées qui défilent sur le côté (App Store), on touche un widget pour l'ouvrir en grand. PC inchangé. ===== */
-.podium-tout,.w-apercu{display:none}
+.w-apercu{display:none}
+/* classement replié : le haut + toi, « Voir plus » pour le reste */
+.podium-tout{display:block;margin-top:8px}
+.course:not(.tout) .pl:nth-child(n+6):not(.moi){display:none}
 @media (max-width:959px){
   .sec-h h2{flex:0 1 auto;min-width:0;overflow-wrap:anywhere} /* titre long (« Essoufflement des campagnes ») : passe à la ligne au lieu de sortir */
   .sec.pliable>.sec-h{cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;padding-right:22px}
@@ -562,8 +565,6 @@ button,a.link,a.ext,.vc,.row,.in,.camp,.cd,.rc,.hb{transition:transform .15s var
   .sec:is(:has(>.segw),.garde)>.rows>.row,.sec .rows:has(>a.row)>.row{scroll-snap-align:start;min-width:0}
   .sec:is(:has(>.segw),.garde)>.rows{margin:0 -16px;padding:0 16px;scroll-padding:0 16px}
   /* classement : le haut + toi, le reste sur demande */
-  .podium-tout{display:block;margin-top:8px}
-  .course:not(.tout) .pl:nth-child(n+4):not(.moi){display:none}
   /* historique : les jours en grille de 2 (date + vues + évolution), deux fois moins long */
   .jours{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;background:none;border-radius:0;overflow:visible}
   .jr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"d v" "s s";gap:2px 6px;padding:10px 12px;min-height:0;border:1px solid var(--edge)!important;border-radius:14px;background:var(--panel)}
@@ -1899,7 +1900,7 @@ function course(A, C, mode) {
     if (mode !== 'court' && g && !fini) h += `<p class="say jg-guide">Pour y arriver : ${guideTxt(g)}</p>`;
     if (mode !== 'court') {
       const lignes = x.tri.includes(x.moi) ? x.tri : [...x.tri, x.moi];
-      let avant = 0; h += `<div class="podium">${lignes.map(r => { const p = rang(x, r), trou = Array.from({ length: Math.max(0, p - avant - 1) }, (_, j) => `<div class="pl"><span class="pr">${avant + 1 + j}</span><span class="pp muted">non communiqué par cyclom.fr</span><span class="pv"></span><span class="pg num">${prix(avant + 1 + j) && !fini ? eur(prix(avant + 1 + j)) : ''}</span></div>`).join(''); avant = p; return trou + `<div class="pl ${r === x.moi ? 'moi' : ''}"><span class="pr">${p}</span><span class="pp">${r === x.moi ? 'Toi' : 'Clippeur ' + p}</span><span class="pv num">${k(val(r))}</span><span class="pg num">${prix(p) && !fini ? eur(prix(p)) : ''}</span></div>`; }).join('')}</div>${lignes.length > 4 ? '<button class="more podium-tout" type="button" data-podium>Voir tout le classement</button>' : ''}`;
+      let avant = 0; h += `<div class="podium">${lignes.map(r => { const p = rang(x, r), trou = Array.from({ length: Math.max(0, p - avant - 1) }, (_, j) => `<div class="pl"><span class="pr">${avant + 1 + j}</span><span class="pp muted">non communiqué par cyclom.fr</span><span class="pv"></span><span class="pg num">${prix(avant + 1 + j) && !fini ? eur(prix(avant + 1 + j)) : ''}</span></div>`).join(''); avant = p; return trou + `<div class="pl ${r === x.moi ? 'moi' : ''}"><span class="pr">${p}</span><span class="pp">${r === x.moi ? 'Toi' : 'Clippeur ' + p}</span><span class="pv num">${k(val(r))}</span><span class="pg num">${prix(p) && !fini ? eur(prix(p)) : ''}</span></div>`; }).join('')}</div>${lignes.length > 5 ? '<button class="more podium-tout" type="button" data-podium>Voir plus ↓</button>' : ''}`;
     }
     return h + `</section>`;
   }).join('');
@@ -3129,7 +3130,7 @@ document.addEventListener('click', e => {
   const tr = e.target.closest('tr[data-day]'); if (tr) return ficheJour(tr.dataset.day);
   const pl = e.target.closest('[data-plier]'); if (pl && !e.target.closest('[data-plier] button, [data-plier] a')) return basculerSection(pl);
   const t = e.target.closest('button,[data-close],a'); if (!t) return;
-  if (t.hasAttribute('data-podium')) { const s = t.closest('.course'), o = s.classList.toggle('tout'); t.textContent = o ? 'Réduire le classement' : 'Voir tout le classement'; return; }
+  if (t.hasAttribute('data-podium')) { const s = t.closest('.course'), o = s.classList.toggle('tout'); t.textContent = o ? 'Voir moins ↑' : 'Voir plus ↓'; return; }
   if (t.hasAttribute('data-close') && (t.classList.contains('x') || e.target === t)) return fermer();
   if (t.classList.contains('tab')) return go(t.dataset.v);
   if (t.dataset.acc) { if (t.dataset.acc !== ACC) Object.assign(st, { q: '', flt: '', jour: null, hourSel: null, slotSel: null, shown: 60 }); ACC = t.dataset.acc; save(); return render(); } // NAV-03 : un compte n'hérite pas des filtres de l'autre
