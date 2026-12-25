@@ -37,6 +37,10 @@ def nettoyer_brut():
         # campagnes terminées : TOUTES gardées (historique du clippeur, Jawed 24/11) ; la page n'en montre aucune dans le Direct
         a = lire('/api/central/activite/' + urllib.parse.quote(c['id']))
         cl = c.get('classement') or {}
+        if not c.get('terminee'):   # journal public : des nombres et des noms de champs, jamais un pseudo
+            ins = a.get('inscrits', []); rangs = {i.get('rangVues') for i in ins}
+            print('classement :', c['id'], 'inscrits', len(ins), '| places 1-10 absentes', [r for r in range(1, 11) if r not in rangs], '| sans pseudo', sum(not i.get('pseudo') for i in ins),
+                  '| statuts', {s: sum(str(i.get('statut')) == s for i in ins) for s in {str(i.get('statut')) for i in ins}}, '| champs', sorted(a), sorted(c.get('classement') or {}))
         out['campagnes'].append({'id': c['id'], 'nom': c.get('nom'), 'tag': c.get('hashtagCyclom'), 'fin': c.get('fin'), 'terminee': bool(c.get('terminee')),
             'prix': {'vues': cl.get('vues') or [], 'posts': cl.get('posts') or [], 'bonus': cl.get('bonus') or 0},
             'inscrits': [[i.get('pseudo'), i.get('rangVues') or 0, i.get('rangPosts') or 0, i.get('vues') or 0, i.get('clips') or 0,

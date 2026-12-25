@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      forcer:
+        description: relever le classement Cyclom tout de suite
+        default: ''
 permissions:
   actions: write
   contents: write
@@ -34,6 +38,7 @@ jobs:
           PYTHONUNBUFFERED: '1'
           CYCLOM_SERVEUR: ${{ secrets.CYCLOM_SERVEUR }}
           CYCLOM_CLE: ${{ secrets.CYCLOM_CLE }}
+          CYCLOM_FORCER: ${{ github.event.inputs.forcer }}
       - name: autres comptes (actuclip.film, clip2dz, clipactufrdrole)
         continue-on-error: true
         timeout-minutes: 3
