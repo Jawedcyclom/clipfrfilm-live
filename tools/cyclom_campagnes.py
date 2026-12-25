@@ -91,6 +91,17 @@ def analyser(id_, c):
             'jours': [[h['t'][:10], h['vues']] for h in (c.get('historique') or [])][-400:]}
 
 
+def places(camps):
+    """classement complet de chaque campagne pour l'appli Pilote : rang, vues, clips, « moi ». Aucun nom, aucun montant."""
+    f = 'state/cyclom_classement.json'
+    if not os.path.exists(f): subprocess.run(['rclone', 'copyto', 'gdrive:CLIP tiktok/dashboard/cyclom_classement.json', f], capture_output=True)
+    try: cl = {c['id']: c for c in json.load(open(f, encoding='utf-8'))['campagnes']}
+    except Exception: return
+    for c in camps:
+        l = [x for x in cl.get(c.get('id'), {}).get('lignes', []) if x.get('rv')]
+        if l: c['places'] = [{'rang': x['rv'], 'vues': x['vues'], 'clips': x['clips'], 'moi': bool(x.get('comptes'))} for x in sorted(l, key=lambda x: x['rv'])]
+
+
 def main():
     ids = [x for x in os.environ.get('CYCLOM_CAMPAGNES', '').split(',') if x]
     if not ids and os.path.exists('state/cyclom_classement.json'):
@@ -104,6 +115,7 @@ def main():
             r = analyser(i, lire(i))
             if r: out['campagnes'].append(r)
         except Exception as e: print('campagne', i, ':', type(e).__name__)
+    places(out['campagnes'])
     os.makedirs('state', exist_ok=True)
     json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f"campagnes Cyclom : {len(out['campagnes'])} analysée(s)")
