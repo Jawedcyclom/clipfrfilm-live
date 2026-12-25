@@ -27,16 +27,19 @@ def lire(chemin):
         raise RuntimeError(f'cyclom.fr {chemin.split("?")[0]} : {type(e).__name__}') from None
 
 
-def reunir(a):
-    """Cyclom répartit les clippeurs sur 3 listes ; le 1er peut n'être que dans « classement » (officiel, prioritaire)."""
-    par = {}
-    for liste in ('inscrits', 'horsListe', 'classement'):
-        for x in a.get(liste) or []:
-            if isinstance(x, dict) and x.get('pseudo'): par[x['pseudo']] = {**par.get(x['pseudo'], {}), **x}
-    officiel = {x.get('pseudo') for x in a.get('classement') or [] if isinstance(x, dict) and x.get('rangVues')}
-    if officiel:   # les places ne viennent QUE du classement officiel : les autres listes en donnent qui le contredisent
-        par = {k: v if k in officiel else {**v, 'rangVues': 0, 'rangPosts': 0} for k, v in par.items()}
-    return list(par.values())
+def reunir(a, comptes):
+    """Cyclom répartit les clippeurs sur 3 listes. « classement » (officiel) compte déjà chaque personne en entier :
+    on le prend tel quel et on n'y ajoute RIEN. Les autres listes ne servent qu'à ceux qui n'y sont pas, sans place."""
+    def siens(x):
+        return {str(n).lower() for n in [x.get('pseudo'), *(x.get('comptes') or []), *(comptes.get(x.get('pseudo')) or [])] if isinstance(n, str) and n}
+    lignes = lambda nom: [x for x in a.get(nom) or [] if isinstance(x, dict) and x.get('pseudo')]
+    officiel = lignes('classement')
+    pris = set().union(*map(siens, officiel)) if officiel else set()
+    autres = {}
+    for x in lignes('horsListe') + lignes('inscrits'):
+        if not siens(x) & pris: autres[x['pseudo']] = {**autres.get(x['pseudo'], {}), **x}
+    if officiel: autres = {k: {**v, 'rangVues': 0, 'rangPosts': 0} for k, v in autres.items()}
+    return officiel + list(autres.values())
 
 
 def nettoyer_brut():
@@ -49,7 +52,7 @@ def nettoyer_brut():
         # campagnes terminées : TOUTES gardées (historique du clippeur, Jawed 24/11) ; la page n'en montre aucune dans le Direct
         a = lire('/api/central/activite/' + urllib.parse.quote(c['id']))
         cl = c.get('classement') or {}
-        tous = reunir(a)
+        tous = reunir(a, comptes)
         if not c.get('terminee'):   # journal public : des nombres seulement
             print('classement :', c['id'], len(tous), 'clippeurs | places 1-10 absentes', [r for r in range(1, 11) if r not in {x.get('rangVues') for x in tous}])
         out['campagnes'].append({'id': c['id'], 'nom': c.get('nom'), 'tag': c.get('hashtagCyclom'), 'fin': c.get('fin'), 'terminee': bool(c.get('terminee')),
