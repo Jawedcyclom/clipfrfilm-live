@@ -49,6 +49,11 @@ def nettoyer_brut():
         tous = reunir(a)
         if not c.get('terminee'):   # journal public : des nombres seulement
             print('classement :', c['id'], len(tous), 'clippeurs | places 1-10 absentes', [r for r in range(1, 11) if r not in {x.get('rangVues') for x in tous}])
+        if c['id'].startswith('clarisse'):   # quel chiffre suit les places ? (oui/non seulement dans le journal)
+            L = sorted((x for x in a.get('classement') or [] if x.get('rangVues')), key=lambda x: x['rangVues'])
+            n = lambda x, k: sum(x.get(j) or 0 for j in k.split('+'))
+            for k in ('vues', 'vuesCyclom', 'vuesCyclom+bonusVuesClassement', 'vues+bonusVuesClassement', 'pointsClassement'):
+                v = [n(x, k) for x in L]; print('ordre :', k, len(L), 'lignes,', sum(v[i] < v[i + 1] for i in range(len(v) - 1)), 'inversions')
         out['campagnes'].append({'id': c['id'], 'nom': c.get('nom'), 'tag': c.get('hashtagCyclom'), 'fin': c.get('fin'), 'terminee': bool(c.get('terminee')),
             'prix': {'vues': cl.get('vues') or [], 'posts': cl.get('posts') or [], 'bonus': cl.get('bonus') or 0},
             'inscrits': [[i.get('pseudo'), i.get('rangVues') or 0, i.get('rangPosts') or 0, i.get('vues') or 0, i.get('clips') or 0,
