@@ -93,8 +93,9 @@ def analyser(id_, c):
 
 def places(camps):
     """classement complet de chaque campagne pour l'appli Pilote : rang, vues, clips, « moi ». Aucun nom, aucun montant."""
-    f = 'state/cyclom_classement.json'
-    if not os.path.exists(f): subprocess.run(['rclone', 'copyto', 'gdrive:CLIP tiktok/dashboard/cyclom_classement.json', f], capture_output=True)
+    f = 'state/places_classement.json'   # toujours la version du Drive : la copie locale « state » peut dater d'un relevé précédent
+    if subprocess.run(['rclone', 'copyto', 'gdrive:CLIP tiktok/dashboard/cyclom_classement.json', f], capture_output=True).returncode or not os.path.exists(f):
+        f = 'state/cyclom_classement.json'
     try: cl = {c['id']: c for c in json.load(open(f, encoding='utf-8'))['campagnes']}
     except Exception: return
     for c in camps:
